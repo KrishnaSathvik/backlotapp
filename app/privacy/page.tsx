@@ -110,7 +110,7 @@ export default function PrivacyPage() {
               <a className="font-medium text-electric-700 underline underline-offset-2 dark:text-electric-400" href="https://openai.com/policies/privacy-policy" rel="noopener noreferrer" target="_blank">OpenAI’s privacy policy</a>{' '}
               and{' '}
               <a className="font-medium text-electric-700 underline underline-offset-2 dark:text-electric-400" href="https://www.anthropic.com/legal/privacy" rel="noopener noreferrer" target="_blank">Anthropic’s privacy policy</a>
-              ). Backlot does not use Google AI models for Slate.
+              ).
             </p>
             <p>
               Slate never changes your workspace on its own. It can suggest a change, which you review and apply yourself. Suggestions expire

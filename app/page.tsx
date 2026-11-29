@@ -48,7 +48,7 @@ function homeJsonLd() {
           'Ideas inbox for links, screenshots and notes, convertible into posts',
           'Stages from idea to posted, with channels and filters',
           'Month calendar of target and posted dates',
-          'Slate, an AI creative partner that answers from your saved posts and ideas and suggests changes you approve',
+          'Slate answers from your saved posts and ideas and suggests changes you approve',
         ],
       },
     ],

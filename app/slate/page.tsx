@@ -1,73 +1,39 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CalendarRange,
-  Hash,
-  ImageIcon,
-  PenLine,
-  Repeat2,
-  Search,
-  ShieldCheck,
-  Waypoints,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AuthButton } from '@/src/components/auth/AuthDialog';
 import { JsonLd } from '@/src/components/site/JsonLd';
-import { A, Block, Container, ctaStyles, InfoCard, PageHero, PublicPage } from '@/src/components/site/PublicPage';
+import { A, Block, Container, ctaStyles, PageHero, PublicPage } from '@/src/components/site/PublicPage';
 import { SlateConversation } from '@/src/components/site/SlateDemo';
 import { SlateAvatar } from '@/src/components/SlateAvatar';
 import { breadcrumbJsonLd, pageMetadata } from '@/src/lib/seo';
 
 /**
- * What Slate, Backlot's AI creative partner, does and doesn't do. Every statement describes
+ * What Slate does and doesn't do. Every statement describes
  * implemented behavior (README "Slate (AI)"); update this page when Slate changes.
  */
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
     path: '/slate',
-    title: 'Slate, your AI creative partner',
+    title: 'Slate',
     description:
-      'Slate is Backlot’s AI creative partner. It works from your own posts and ideas to write hooks, captions and plans, and suggests changes you approve.',
+      'Slate writes hooks, captions and weekly plans from your own posts and ideas, and suggests changes you approve.',
   });
 }
 
-const CAPABILITIES: Array<{ icon: React.ElementType; title: string; body: string; accent: 'electric' | 'cantaloupe' }> = [
-  { icon: PenLine, title: 'Hooks and captions', body: 'Write hooks for a post, or rewrite a caption in the tone you’ve saved.', accent: 'electric' },
-  { icon: Hash, title: 'Hashtags', body: 'Suggest sets that fit the post and your usual hashtag count.', accent: 'cantaloupe' },
-  {
-    icon: Search,
-    title: 'Finding things',
-    body: 'Search your posts and ideas by wording or by meaning, and cite the ones it used so you can open them.',
-    accent: 'electric',
-  },
-  {
-    icon: CalendarRange,
-    title: 'Planning',
-    body: 'Read your calendar (scheduled, overdue and undated work, open days, your posting rhythm) and propose a plan for the week.',
-    accent: 'cantaloupe',
-  },
-  {
-    icon: Waypoints,
-    title: 'Continuity',
-    body: 'Point out recurring topics, possible series, ideas that have been open a long time and posts that have stalled.',
-    accent: 'electric',
-  },
-  {
-    icon: Repeat2,
-    title: 'Repurposing',
-    body: 'Adapt one post or idea into up to five drafts for other platforms, each linked back to its source.',
-    accent: 'cantaloupe',
-  },
-  {
-    icon: ImageIcon,
-    title: 'Images, when you choose',
-    body: 'Look at one cover, slide or idea screenshot you pick with “Show Slate an image”.',
-    accent: 'electric',
-  },
+const CAPABILITIES: Array<{ title: string; body: string }> = [
+  { title: 'Hooks and captions', body: 'Write hooks for a post, or rewrite a caption in a tone you’ve saved.' },
+  { title: 'Hashtags', body: 'Suggest a set that fits the post and the hashtag count you use.' },
+  { title: 'Search', body: 'Find posts and ideas by wording or by meaning, and link the ones it used so you can open them.' },
+  { title: 'The week', body: 'Look at your calendar and propose what to post.' },
+  { title: 'What’s been sitting', body: 'A topic that keeps coming back, an idea that’s been open a long time, or a post that stalled.' },
+  { title: 'Other platforms', body: 'Turn one post or idea into up to five drafts for other platforms, each linked back to the original.' },
+  { title: 'One image', body: 'Look at one cover, slide, or idea screenshot (JPEG, PNG, WebP, or GIF) when you pick it with “Show Slate an image”.' },
 ];
 
-function List({ items }: { items: React.ReactNode[] }) {
+function List({ items }: { items: ReactNode[] }) {
   return (
     <ul className="space-y-3">
       {items.map((item, i) => (
@@ -89,7 +55,7 @@ export default function SlatePage() {
         eyebrow="Slate"
         title={
           <>
-            Your AI creative partner, who knows <span className="text-electric-600 dark:text-electric-400">your backlot.</span>
+            Hooks, captions, and a plan for the week. <span className="text-electric-600 dark:text-electric-400">From your own posts.</span>
           </>
         }
         actions={
@@ -117,25 +83,23 @@ export default function SlatePage() {
       </PageHero>
 
       <div className="mt-24 space-y-24 sm:mt-32 sm:space-y-32">
-        <Block id="does" eyebrow="Capabilities" title="What Slate can help with">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Block id="does" eyebrow="What it does" title="It already has your posts.">
+          <dl className="grid gap-x-12 gap-y-8 sm:grid-cols-2">
             {CAPABILITIES.map((c) => (
-              <InfoCard key={c.title} icon={c.icon} title={c.title} accent={c.accent}>
-                {c.body}
-              </InfoCard>
+              <div key={c.title}>
+                <dt className="font-display text-lg font-bold tracking-tight">{c.title}</dt>
+                <dd className="mt-1.5 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">{c.body}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </Block>
 
         <section id="control" aria-labelledby="control-title" className="scroll-mt-24">
           <Container>
             <div className="grid gap-10 rounded-[32px] border border-zinc-200/80 bg-zinc-50/70 p-6 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14 dark:border-zinc-800 dark:bg-zinc-900/40">
               <div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-electric-600 text-white shadow-lg shadow-electric-600/25">
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h2 id="control-title" className="mt-5 text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl">
-                  You stay in control
+                <h2 id="control-title" className="text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl">
+                  Nothing changes until you apply it.
                 </h2>
                 <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                   <p>
@@ -158,15 +122,15 @@ export default function SlatePage() {
         </section>
 
         <Block id="sees" eyebrow="Context" title="What Slate sees">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <p className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+          <div className="max-w-3xl space-y-4 text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            <p>
               For each message, Slate gets today’s date, your channels, the post or idea you opened it from, and your saved preferences. It
               looks up anything else it needs from your own workspace, and only yours. It sees an image only when you pick one for that
               message, and it never sees your videos, only their names and sizes.
             </p>
-            <p className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-              Conversations are saved to your account so you can continue on another device. You can rename, archive or delete them at any
-              time. The <A href="/privacy#slate">Privacy Policy</A> explains exactly what is sent to AI providers and how long it’s kept.
+            <p>
+              Replies come from OpenAI. If OpenAI is down, Anthropic answers. Search by meaning uses OpenAI. The{' '}
+              <A href="/privacy#slate">Privacy Policy</A> lists exactly what is sent.
             </p>
           </div>
         </Block>
@@ -180,7 +144,6 @@ export default function SlatePage() {
                   <List
                     items={[
                       'There’s a daily limit on Slate messages per account, and up to 30 messages a day can include an image.',
-                      'One image per message. JPEG, PNG, WebP and GIF images can be shown to Slate.',
                       'In very long conversations, Slate keeps the recent turns and short notes on earlier ones, so it may not recall exact wording from long ago.',
                       'Like any AI, Slate can be wrong. Check facts, numbers and anything you’ll publish.',
                     ]}
@@ -194,8 +157,6 @@ export default function SlatePage() {
                     items={[
                       'It doesn’t publish or schedule anything on YouTube, Instagram, TikTok or any other platform, and it isn’t connected to your social accounts or their analytics.',
                       'It doesn’t browse the web.',
-                      'It doesn’t see other people’s workspaces, and nobody else sees yours.',
-                      'It doesn’t remember anything as a preference unless you save it.',
                     ]}
                   />
                 </div>
@@ -204,13 +165,6 @@ export default function SlatePage() {
           </Container>
         </section>
 
-        <Block id="providers" eyebrow="Under the hood" title="AI providers">
-          <p className="max-w-3xl text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-            Slate’s replies are generated by OpenAI. If OpenAI is temporarily unavailable, Anthropic answers instead. Search by meaning uses
-            OpenAI embeddings. Backlot doesn’t use Google AI models for Slate. Details are in the <A href="/privacy#slate">Privacy Policy</A>.
-          </p>
-        </Block>
-
         <section aria-labelledby="slate-cta-title">
           <Container>
             <div className="grain relative overflow-hidden rounded-[32px] bg-electric-600 px-6 py-14 text-center text-white sm:py-20">
@@ -218,11 +172,8 @@ export default function SlatePage() {
               <div className="relative">
                 <SlateAvatar size={64} className="mx-auto" />
                 <h2 id="slate-cta-title" className="mx-auto mt-5 max-w-xl text-3xl font-extrabold leading-[1.05] text-balance sm:text-5xl">
-                  Bring Slate your next post.
+                  Open a post you already saved.
                 </h2>
-                <p className="mx-auto mt-4 max-w-md text-[15px] text-electric-100">
-                  Slate is available in your workspace once you’re signed in.
-                </p>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <AuthButton
                     mode="signup"

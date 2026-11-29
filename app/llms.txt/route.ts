@@ -26,7 +26,7 @@ Backlot is a web app (installable as a progressive web app on phones and desktop
 - **Stages and calendar:** move posts from idea to posted; a month calendar shows target and posted dates.
 - **Channels:** group posts by the accounts a creator runs.
 - **Post details:** copy the caption or hashtags in one tap; download a post's files individually or as a .zip.
-- **Slate (AI creative partner, signed-in only):** answers from the creator's own saved posts, ideas, channels and preferences. Helps with hooks, caption rewrites, hashtag sets, weekly plans and adapting one post into drafts for up to five platforms. It suggests changes as cards the creator applies or dismisses; it never edits the workspace on its own. It can look at one image the creator picks per message, never videos.
+- **Slate (signed-in only):** writes hooks, captions, hashtag sets and weekly plans from the creator's own posts, ideas, channels and preferences, and can point out stalled work or turn one post into up to five drafts for other platforms. Suggestions are cards the creator applies or dismisses. It can look at one image the creator picks per message, and never videos.
 
 ## Limits and what it doesn't do
 
@@ -38,7 +38,7 @@ Backlot is a web app (installable as a progressive web app on phones and desktop
 ## Privacy
 
 - Workspaces and uploaded files are private to the account that created them. No advertising, no analytics or tracking scripts, no sale of data.
-- Slate requests are processed by OpenAI, with Anthropic as a fallback when OpenAI is unavailable. Search by meaning uses OpenAI embeddings. Google AI models aren't used for Slate.
+- Slate requests are processed by OpenAI, with Anthropic as a fallback when OpenAI is unavailable. Search by meaning uses OpenAI embeddings.
 - Creators can delete their account in Settings; the account is locked immediately and its data is deleted in the background.
 
 ## Pages

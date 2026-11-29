@@ -112,45 +112,6 @@ export function Block({
   );
 }
 
-const ACCENTS = {
-  electric: 'bg-electric-50 text-electric-600 dark:bg-electric-950/60 dark:text-electric-400',
-  cantaloupe: 'bg-cantaloupe-50 text-cantaloupe-600 dark:bg-cantaloupe-950/60 dark:text-cantaloupe-400',
-};
-
-/** Icon + title + text card used on product pages. */
-export function InfoCard({
-  icon: Icon,
-  title,
-  children,
-  accent = 'electric',
-  href,
-}: {
-  icon: React.ElementType;
-  title: string;
-  children: React.ReactNode;
-  accent?: keyof typeof ACCENTS;
-  href?: string;
-}) {
-  const body = (
-    <>
-      <span className={cx('flex h-11 w-11 items-center justify-center rounded-2xl', ACCENTS[accent])}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <h3 className="mt-5 font-display text-lg font-bold tracking-tight">{title}</h3>
-      <div className="mt-2 text-[14.5px] leading-relaxed text-zinc-600 dark:text-zinc-400">{children}</div>
-    </>
-  );
-  const cls =
-    'block h-full rounded-3xl border border-zinc-200/80 bg-white p-6 transition-all duration-300 dark:border-zinc-800 dark:bg-zinc-900/50';
-  return href ? (
-    <a href={href} className={cx(cls, 'hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-xl hover:shadow-zinc-950/5 dark:hover:border-zinc-700')}>
-      {body}
-    </a>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
-}
-
 /** A question and its answer inside a Section. */
 export function FaqItem({ q, children }: { q: string; children: React.ReactNode }) {
   return (

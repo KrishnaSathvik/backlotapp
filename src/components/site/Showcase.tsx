@@ -155,7 +155,8 @@ export function HeroShowcase() {
     const tab = scroller?.querySelector<HTMLElement>(`[data-screen="${TABS[active].key}"]`);
     if (!scroller || !tab) return;
     const left = tab.offsetLeft - (scroller.clientWidth - tab.offsetWidth) / 2;
-    scroller.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({ left: Math.max(0, left), behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [active]);
 
   return (

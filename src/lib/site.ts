@@ -12,14 +12,14 @@ type Env = Record<string, string | undefined>;
 export const SITE_NAME = 'Backlot';
 export const SITE_TAGLINE = 'Every post, one backlot';
 export const SITE_DESCRIPTION =
-  'A private workspace for creators: keep every video, Reel, TikTok, LinkedIn and Facebook post with its files, captions and ideas, plus Slate, an AI partner that knows your work.';
+  'A private workspace for creators. Keep covers, cuts, slides, captions and ideas together, and track every post from first idea to posted.';
 
 /** Indexable public pages: path, title for breadcrumbs, and when their content last changed. */
 export const PUBLIC_PAGES = [
-  { path: '/', name: 'Home', updated: '2026-11-20' },
-  { path: '/slate', name: 'Slate', updated: '2026-11-20' },
+  { path: '/', name: 'Home', updated: '2026-11-29' },
+  { path: '/slate', name: 'Slate', updated: '2026-11-29' },
   { path: '/support', name: 'Help & support', updated: '2026-11-20' },
-  { path: '/privacy', name: 'Privacy Policy', updated: '2026-11-20' },
+  { path: '/privacy', name: 'Privacy Policy', updated: '2026-11-29' },
   { path: '/terms', name: 'Terms of Service', updated: '2026-11-20' },
 ] as const;
 
