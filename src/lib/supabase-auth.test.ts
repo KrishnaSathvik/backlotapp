@@ -6,9 +6,23 @@ import { safeNextPath } from './supabase/redirect.ts';
 import { supabaseIdentityProvider } from './account/supabase-identity.ts';
 import { peekGoogleIdToken } from './google-identity.ts';
 import { checkSupabaseAuthConfig } from './supabase/config.ts';
+import { checkNewPassword, signupResult } from './supabase/browser.ts';
 
 const UID = '3f1c2a4e-9b7d-4c1e-8a2f-5d6e7f8a9b0c';
 const base = { sub: UID, role: 'authenticated', email: 'a@example.com', aud: 'authenticated' };
+
+test('AUTH0. sign-up with confirmation waits for the email; a session signs in; an empty identity list is taken', () => {
+  assert.equal(signupResult({ session: { access_token: 't' }, user: { identities: [{ id: '1' }] } }), 'signed_in');
+  assert.equal(signupResult({ session: null, user: { identities: [{ id: '1' }] } }), 'confirm_email');
+  assert.equal(signupResult({ session: null, user: { identities: [] } }), 'taken');
+  assert.equal(signupResult({ session: null, user: null }), 'confirm_email');
+});
+
+test('AUTH9. a new password is 8 to 72 characters', () => {
+  assert.doesNotThrow(() => checkNewPassword('12345678'));
+  assert.throws(() => checkNewPassword('short'), /8 characters/);
+  assert.throws(() => checkNewPassword('x'.repeat(73)), /72/);
+});
 
 test('AUTH1. verified claims map to Backlot identity; the uid is the token subject', () => {
   assert.deepEqual(identityFromClaims({ ...base, amr: [{ method: 'oauth', timestamp: 1_800_000_000 }] }), {

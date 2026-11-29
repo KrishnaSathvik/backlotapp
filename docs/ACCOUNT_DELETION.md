@@ -8,7 +8,7 @@ Creators delete their own account from **Settings → Delete account**. The requ
 
 | Stage | What happens | Code |
 | --- | --- | --- |
-| Confirm | The creator types `DELETE`. The server also requires a sign-in from the last 10 minutes, so the app asks the creator to confirm first: Google accounts with Google, email accounts by re-entering their password (verified by Supabase, which issues a fresh session). | `AccountSettingsSheet.tsx`, `POST /api/account/deletion` |
+| Confirm | Delete account opens a confirmation. The creator types `DELETE` (any case), then clicks Delete account. A current sign-in is required; the password is not asked for again. | `AccountSettingsSheet.tsx`, `POST /api/account/deletion` |
 | Lock | One `account_deletions` row is inserted (idempotent: a repeat returns the same job). From then on: (1) `requireUser` refuses the account on **every** route with `403 account_deleting`, checked on every request and before the profile upsert, so a token that's still valid can't start anything new; (2) the database **write guard** refuses any INSERT or UPDATE of the account's rows in all 13 tables, from any code path (see below). the Supabase Auth user is banned, so no session can be refreshed or started. The browser forgets the account's local Slate keys, keeps only the status token, signs out and opens the status page. | `auth-server.ts`, `account-guard.ts`, `deletion.ts: requestAccountDeletion` |
 | Grace period | 3 minutes before the job starts. It's a drain window, not permission: no new request gets past the gate, and work already running can't write either (the guard refuses it). Requests already in flight just finish or fail. The final check is a third line of defence. | `DEFAULT_GRACE_MS` |
 | Job | Started right after the request (`startDeletionSoon` via `after()`), resumed hourly by Vercel Cron. A run claims the job with a 10-minute lease (`FOR UPDATE SKIP LOCKED`, so only one worker runs it) and runs the steps below in order. Each step is idempotent, and its completion time is saved as soon as it finishes, so a crash resumes at the step that didn't finish. | `deletion.ts: processDueDeletions` |
@@ -71,7 +71,7 @@ Backlot runs no database backups (owner decision, docs/BACKUPS.md); if they're e
 
 | Endpoint | Auth | Purpose |
 | --- | --- | --- |
-| `POST /api/account/deletion` `{ "confirm": "DELETE" }` | Signed in, sign-in < 10 min old (else `401 reauth_required`), also on a repeat request | Start. `202` new, `200` already started. Returns `{ deletion: { statusToken, …progress } }`. A repeat issues a new token and retires the old one. |
+| `POST /api/account/deletion` `{ "confirm": "DELETE" }` | Signed in, also on a repeat request | Start. `202` new, `200` already started. Returns `{ deletion: { statusToken, …progress } }`. A repeat issues a new token and retires the old one. |
 | `GET /api/account/deletion` | Signed in (allowed while locked) | This account's progress, or `null`. Never returns a token. |
 | `POST /api/account/deletion/status` `{ "token": "…" }` | Status token | Progress for the status page. See "Status link" below. |
 | `GET`/`POST /api/internal/account-deletions` | Job `deletions`: `Bearer CRON_SECRET` (Vercel Cron, hourly) | Recovery run. Runs due jobs for up to 90 s (route limit 120 s); the rest continues on the next call. |
@@ -114,8 +114,8 @@ Backlot runs no database backups (owner decision, docs/BACKUPS.md); if they're e
 
 1. Delete an account that has every kind of data (channels, posts with cover/video/slides, ideas with screenshots, a repurposed post, Slate chats long enough to have notes, preferences, pending and applied suggestions, an unfinished upload). Afterwards: zero rows for the uid in all 13 tables, zero objects for its keys in the R2 bucket, a ledger entry under `ledger/account-deletions/`, no Supabase Auth user, status page "deleted".
 2. A second account's data, files and sign-in are untouched.
-3. Old sign-in: the app asks for Google sign-in again before deleting. Cancel the popup: nothing is deleted. Sign in with a different Google account: refused.
-4. Typo in the confirmation: the button stays disabled; the API returns 400 without `"DELETE"`.
+3. An older sign-in still deletes after `DELETE` is typed and Delete account is clicked. Closing the dialog before that click deletes nothing.
+4. Typo in the confirmation: nothing is sent; the API returns 400 without `"DELETE"`.
 5. Double-click / two tabs: one job. The most recent status link works; an earlier one shows "isn't valid any more".
 6. After requesting, every API route returns 403 for that account (try `/api/workspace`, `/api/files/<key>` in another tab, an upload chunk, a Slate message). Reloading the app goes to the status page.
 7. Start a Slate reply or a large upload, then delete the account in another tab. The reply isn't saved (`slate.reply_not_saved`, NOTICE), and the next chunk gets 403. Afterwards, zero rows and zero objects remain.

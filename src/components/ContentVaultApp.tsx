@@ -41,7 +41,8 @@ import { StudioChatPanel, type ChatFocus } from './StudioChatPanel';
 import { CalendarView } from './CalendarView';
 import { DELETION_STATUS_KEY } from './DeletionStatus';
 import type { IdeaFieldsPatch } from './IdeaDetailSheet';
-import { buttonStyles, cx, FeedbackProvider, sizes, useFeedback } from './ui';
+import { AuthPanel, authTitle, type AuthMode } from './auth/AuthPanel';
+import { buttonStyles, cx, FeedbackProvider, Sheet, SheetCloseButton, sizes, useFeedback } from './ui';
 
 
 const PAGE_COPY: Record<ActiveTab, { title: string; subtitle?: string }> = {
@@ -131,6 +132,8 @@ const VaultShell: React.FC = () => {
   const [newIdeaOpen, setNewIdeaOpen] = useState(false);
   const pendingDate = useRef('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('signin');
   useVisualViewportVars();
   // Only the shell for this width stays mounted. A hidden copy of the same avatar
   // shares gradient ids and the visible one paints blank.
@@ -301,11 +304,22 @@ const VaultShell: React.FC = () => {
   }, [loadAuthenticatedWorkspace]);
 
 
-  /** "Sign in" from the demo: leave the sample workspace. An existing session opens that account. */
+  /** "Sign in" from the demo: the same dialog as the landing page. The sample workspace stays until sign-in succeeds. */
   const goToSignIn = () => {
+    setAuthMode('signin');
+    setAuthOpen(true);
+  };
+
+  /** Sign-in finished in the dialog: drop the demo and open that account. */
+  const enterSignedInAccount = () => {
     const url = new URL(window.location.href);
     url.searchParams.delete('autostart');
     window.history.replaceState(null, '', url);
+    setAuthOpen(false);
+    setChannels([]);
+    setItems([]);
+    setIdeas([]);
+    setPreviewMode(false);
     void (async () => {
       let session: Session | null = null;
       try {
@@ -315,10 +329,6 @@ const VaultShell: React.FC = () => {
         session = null;
       }
       const next = toAuthUser(session);
-      setChannels([]);
-      setItems([]);
-      setIdeas([]);
-      setPreviewMode(false);
       if (!next) return;
       setLoadingWorkspace(true);
       setAuthUser(next);
@@ -1043,22 +1053,30 @@ const VaultShell: React.FC = () => {
           // Desktop shows the same note in the sidebar card.
           <div
             data-preview-badge
-            className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-surface-2 px-3.5 py-2.5 text-[13px] text-text lg:hidden"
+            className="mb-5 rounded-2xl border border-border bg-surface-2 p-3 text-[13px] text-text lg:hidden"
           >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-faint" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="font-semibold">Demo workspace</span> · Changes reset when you refresh.
-            </span>
-            <Link href="/" className="shrink-0 text-[13px] font-semibold text-link underline-offset-2 hover:underline">
-              Back to home
-            </Link>
-            <button
-              type="button"
-              onClick={goToSignIn}
-              className="shrink-0 text-[13px] font-semibold text-link underline-offset-2 hover:underline"
-            >
-              Sign in
-            </button>
+            <p className="flex items-start gap-2 leading-snug">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-faint" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">Demo workspace</span>
+                <span className="text-muted"> · Changes reset when you refresh.</span>
+              </span>
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link
+                href="/"
+                className="flex h-11 items-center justify-center rounded-xl border border-border bg-surface px-3 text-[13px] font-semibold text-text transition-colors hover:border-border-strong"
+              >
+                Back to home
+              </Link>
+              <button
+                type="button"
+                onClick={goToSignIn}
+                className="flex h-11 touch-manipulation items-center justify-center rounded-xl bg-electric-600 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-electric-500"
+              >
+                Sign in
+              </button>
+            </div>
           </div>
         ) : null}
         {(activeTab === 'library' || activeTab === 'ideas') && !activeChannel ? null : (
@@ -1249,6 +1267,23 @@ const VaultShell: React.FC = () => {
           onClose={() => setEditingChannel(null)}
           onAdd={(name, handle, platform) => handleEditChannel(editingChannel, name, handle, platform)}
         />
+      ) : null}
+
+      {authOpen ? (
+        <Sheet onClose={() => setAuthOpen(false)} label={authTitle(authMode)} size="md">
+          <div className="relative overflow-y-auto px-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-6 sm:px-12 sm:pb-11 sm:pt-11">
+            <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+              <SheetCloseButton onClick={() => setAuthOpen(false)} />
+            </div>
+            <AuthPanel
+              mode={authMode}
+              onModeChange={setAuthMode}
+              next="/app"
+              onSignedIn={enterSignedInAccount}
+              titleId="demo-auth-title"
+            />
+          </div>
+        </Sheet>
       ) : null}
 
       <OfflineIndicator />

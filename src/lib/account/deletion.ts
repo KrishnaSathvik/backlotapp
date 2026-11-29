@@ -26,7 +26,7 @@ import { errorKind, opsEvent } from '../ops-log.ts';
 /**
  * Self-serve account deletion (Launch L2).
  *
- * 1. Request: the signed-in creator confirms (fresh sign-in + typed confirmation). One
+ * 1. Request: the signed-in creator types DELETE. One
  *    `account_deletions` row is inserted. From that moment every authenticated route refuses the
  *    account (see requireUser), so nothing new can be read or written, and Supabase refresh
  *    tokens are revoked so no new sign-in tokens are issued.

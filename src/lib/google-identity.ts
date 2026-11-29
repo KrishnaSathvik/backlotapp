@@ -106,6 +106,8 @@ export async function renderGoogleButton(
     clientId: string;
     dark: boolean;
     text?: 'continue_with' | 'signin_with';
+    /** Pixel width of the click target. Google's button is laid out at this size, not scaled. */
+    width: number;
     onCredential: (c: GoogleCredential) => void;
     /** False once a newer render (or unmount) superseded this one. */
     isCurrent?: () => boolean;
@@ -137,7 +139,7 @@ export async function renderGoogleButton(
     text: opts.text ?? 'continue_with',
     shape: 'pill',
     logo_alignment: 'center',
-    width: Math.max(200, Math.min(400, Math.floor(parent.clientWidth || 320))),
+    width: Math.max(200, Math.min(400, Math.floor(opts.width))),
   });
 }
 

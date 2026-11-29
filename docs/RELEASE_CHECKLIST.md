@@ -124,7 +124,7 @@ Ground rules:
 
 | ID | Check | Expected |
 | --- | --- | --- |
-| S-DEL1 | Request deletion more than 10 minutes after sign-in | `reauth_required`; proceeds after re-auth |
+| S-DEL1 | Request deletion more than 10 minutes after sign-in, with `{ "confirm": "DELETE" }` | Starts (202). A body without `DELETE` is 400 and nothing is deleted |
 | S-DEL2 | Confirm "DELETE" | 202 with a status link; status "scheduled" (accepted and locked); every other call from A gets 403 `account_deleting` |
 | S-DEL3 | Ledger | `ledger/account-deletions/<uid>.json` (uid, jobId, requestedAt; no email) |
 | S-DEL4 | Prompt start | About 3 minutes after the request: `account_deletion.step` for each step in order, then `account_deletion.completed` and `account_deletion.prompt_start` |

@@ -182,7 +182,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               <strong>Deleting your account.</strong> In the app, open <strong>Settings</strong> and choose <strong>Delete account</strong>.
-              You type a confirmation and confirm it’s you again with your password. Then:
+              You type DELETE, then choose Delete account. Then:
             </p>
             <ul className="list-disc space-y-1.5 pl-5">
               <li><strong>Immediately:</strong> you’re signed out and the account is locked. Nothing in it can be opened or changed from then on, by you or anyone else.</li>

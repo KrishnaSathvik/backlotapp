@@ -19,7 +19,7 @@ export function pageMetadata({
 }): Metadata {
   const url = absoluteUrl(path);
   const fullTitle = absoluteTitle ? title : `${title} · ${SITE_NAME}`;
-  const image = siteUrl() ? [{ url: '/og.png', width: 1200, height: 630, alt: 'Backlot: every post, one backlot' }] : undefined;
+  const image = siteUrl() ? [{ url: '/og.png?v=2', width: 1200, height: 630, alt: 'Backlot: every post, one backlot' }] : undefined;
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -37,7 +37,7 @@ export function pageMetadata({
       card: image ? 'summary_large_image' : 'summary',
       title: fullTitle,
       description,
-      ...(image ? { images: ['/og.png'] } : {}),
+      ...(image ? { images: ['/og.png?v=2'] } : {}),
     },
   };
 }

@@ -52,6 +52,15 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Backlot's minimum for new passwords (Supabase's own minimum may be lower; this is checked first). */
 export const MIN_PASSWORD_LENGTH = 8;
 
+/** Where a password-reset link lands after the callback creates a session. */
+export const RESET_PASSWORD_PATH = '/auth/reset';
+
+/** Rejects a new password before it is sent to Supabase. */
+export function checkNewPassword(password: string): void {
+  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
+  if (password.length > 72) throw new Error('Use 72 characters or fewer for your password.');
+}
+
 /** Messages for email/password sign-up and sign-in. They never say whether an account exists. */
 function passwordAuthError(error: { status?: number; code?: string; message?: string }, mode: 'signup' | 'signin'): Error {
   const code = error.code ?? '';
@@ -71,19 +80,94 @@ function checkEmail(email: string): string {
   return address;
 }
 
+/** Thrown when the password is right but the address has not been confirmed yet. */
+export class EmailNotConfirmedError extends Error {
+  constructor() {
+    super('Confirm your email before signing in.');
+    this.name = 'EmailNotConfirmedError';
+  }
+}
+
 /**
- * Creates an account with email and password. Email confirmation is off in this project (owner
- * decision), so Supabase signs the person in straight away and sends no email.
+ * What sign-up should do next.
+ * `signed_in`: confirmation is off, or this address was already confirmed, and a session exists.
+ * `confirm_email`: Supabase created the account and emailed a link; there is no session yet.
+ * `taken`: the address is already registered (Supabase returns a user with no identities).
  */
-export async function signUpWithPassword(email: string, password: string): Promise<void> {
+export type SignUpResult = 'signed_in' | 'confirm_email' | 'taken';
+
+export function signupResult(data: {
+  session: unknown;
+  user: { identities?: unknown[] | null } | null;
+}): SignUpResult {
+  if (data.session) return 'signed_in';
+  const identities = data.user?.identities;
+  if (Array.isArray(identities) && identities.length === 0) return 'taken';
+  return 'confirm_email';
+}
+
+/**
+ * Creates an account with email and password. When Supabase requires confirmation, no session
+ * comes back and the person must open the link in the email before they can sign in.
+ */
+export async function signUpWithPassword(email: string, password: string): Promise<SignUpResult> {
   const address = checkEmail(email);
-  if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
-  if (password.length > 72) throw new Error('Use 72 characters or fewer for your password.');
-  const { data, error } = await supabaseBrowser().auth.signUp({ email: address, password });
+  checkNewPassword(password);
+  const { data, error } = await supabaseBrowser().auth.signUp({
+    email: address,
+    password,
+    options: { emailRedirectTo: oauthRedirectTo('/app') },
+  });
   if (error) throw passwordAuthError(error, 'signup');
-  // With confirmation off a session comes back. Without one, the address may already be taken
-  // (Supabase hides that) or confirmation was turned back on: same neutral message either way.
-  if (!data.session) throw new Error('Couldn’t create an account with that email. If you already have one, sign in instead.');
+  const result = signupResult(data);
+  if (result === 'taken') throw new Error('Couldn’t create an account with that email. If you already have one, sign in instead.');
+  return result;
+}
+
+/** Sends the sign-up confirmation email again. */
+export async function resendSignupEmail(email: string): Promise<void> {
+  const address = checkEmail(email);
+  const { error } = await supabaseBrowser().auth.resend({
+    type: 'signup',
+    email: address,
+    options: { emailRedirectTo: oauthRedirectTo('/app') },
+  });
+  if (!error) return;
+  if (error.status === 429 || (error.code ?? '').startsWith('over_')) {
+    throw new Error('Too many emails. Wait a few minutes, then try again.');
+  }
+  throw new Error('Couldn’t resend the email. Try again.');
+}
+
+/**
+ * Emails a link that signs the person in and opens the new-password page.
+ * An unknown address is treated the same as a sent email.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const address = checkEmail(email);
+  const { error } = await supabaseBrowser().auth.resetPasswordForEmail(address, {
+    redirectTo: oauthRedirectTo(RESET_PASSWORD_PATH),
+  });
+  if (!error || error.code === 'user_not_found') return;
+  if (error.status === 429 || (error.code ?? '').startsWith('over_')) {
+    throw new Error('Too many emails. Wait a few minutes, then try again.');
+  }
+  throw new Error('Couldn’t send the reset email. Try again.');
+}
+
+/** Sets a new password for the current session (the reset link creates that session). */
+export async function updatePassword(password: string): Promise<void> {
+  checkNewPassword(password);
+  const { error } = await supabaseBrowser().auth.updateUser({ password });
+  if (!error) return;
+  const code = error.code ?? '';
+  if (error.status === 429 || code.startsWith('over_')) throw new Error('Too many attempts. Wait a few minutes, then try again.');
+  if (code === 'same_password') throw new Error('Choose a password you haven’t used here before.');
+  if (code === 'weak_password') throw new Error(error.message?.trim() || 'Choose a stronger password.');
+  if (code === 'session_not_found' || code === 'session_expired' || error.status === 401) {
+    throw new Error('This reset link has expired. Request a new one.');
+  }
+  throw new Error('Couldn’t update your password. Try again.');
 }
 
 /** Signs in with email and password. */
@@ -91,6 +175,7 @@ export async function signInWithPassword(email: string, password: string): Promi
   const address = checkEmail(email);
   if (!password) throw new Error('Enter your password.');
   const { error } = await supabaseBrowser().auth.signInWithPassword({ email: address, password });
+  if (error?.code === 'email_not_confirmed') throw new EmailNotConfirmedError();
   if (error) throw passwordAuthError(error, 'signin');
 }
 

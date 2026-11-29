@@ -11,8 +11,8 @@ import { errorKind, opsEvent } from '@/src/lib/ops-log.ts';
 /**
  * Self-serve account deletion (see docs/ACCOUNT_DELETION.md).
  *
- * POST { confirm: "DELETE" } starts it. The creator must have signed in within the last
- * 10 minutes (the app re-prompts Google sign-in first). Idempotent: repeating the request
+ * POST { confirm: "DELETE" } starts it. The creator is already signed in and has typed DELETE
+ * in the app. Idempotent: repeating the request
  * returns the same deletion (with a new status token; only the latest link works). The account
  * is locked immediately. The job then starts right after the response (Next.js after(): it waits
  * out the 3-minute grace period and runs within this function's maxDuration). That start is best
@@ -29,7 +29,6 @@ export const runtime = 'nodejs';
 // Grace period (3 min) + one bounded run (90 s) for the prompt start in after().
 export const maxDuration = 300;
 
-const FRESH_SIGN_IN_S = 10 * 60;
 const CONFIRM = 'DELETE';
 
 const noStore = { 'Cache-Control': 'no-store' };
@@ -50,14 +49,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = await readJson(request);
     if (body.confirm !== CONFIRM) throw new BadRequest(`Type ${CONFIRM} to confirm.`);
-
-    // Also required on a repeat request: it issues a new status link and retires the old one.
-    if (Date.now() / 1000 - user.authTime > FRESH_SIGN_IN_S) {
-      return NextResponse.json(
-        { error: 'For your security, sign in again to delete your account.', code: 'reauth_required' },
-        { status: 401, headers: noStore }
-      );
-    }
 
     const { row, statusToken, created } = await requestAccountDeletion(db, user.uid);
     // Stop new sign-in tokens now. The job's first step repeats this, so a failure here is fine

@@ -90,7 +90,11 @@ export default function SupportPage() {
 
         <Section id="account" title="Sign-in and account">
           <FaqItem q="How do I sign in?">
-            <p>With the email and password you signed up with.</p>
+            <p>
+              With the email and password you signed up with. A new account has to open the confirmation link in that email before the
+              first sign-in. You can resend that link from the sign-up screen. Forgot the password? Use <strong>Forgot password?</strong> on
+              the sign-in screen and open the reset link.
+            </p>
           </FaqItem>
           <FaqItem q="Can I install Backlot on my phone?">
             <p>
@@ -102,7 +106,8 @@ export default function SupportPage() {
 
         <Section id="delete" title="Deleting your account">
           <p>
-            Open <strong>Settings</strong> and choose <strong>Delete account</strong>, then sign in once more to confirm. You’re signed out
+            Open <strong>Settings</strong> and choose <strong>Delete account</strong>. Type <strong>DELETE</strong>, then choose{' '}
+            <strong>Delete account</strong> again. You’re signed out
             and the account is locked straight away; your data is then deleted in the background, and a status page shows the progress.
             The <A href="/privacy">Privacy Policy</A> lists what’s deleted and what remains for a limited time.
           </p>

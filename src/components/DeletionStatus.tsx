@@ -117,15 +117,8 @@ export function DeletionStatus() {
   const files = !!view?.filesDeleted;
   const signIn = !!view?.signInRemoved;
   const complete = view?.state === 'completed';
-  const status = !view
-    ? null
-    : complete
-      ? 'Deletion completed'
-      : view.delayed
-        ? 'Processing delayed'
-        : view.state === 'in_progress'
-          ? 'Deletion in progress'
-          : 'Request accepted · Account locked';
+  const running = !!view && !complete;
+  const status = !view ? null : complete ? 'Finished' : view.delayed ? 'Still working' : 'Deleting';
 
   return (
     <div>
@@ -147,9 +140,7 @@ export function DeletionStatus() {
       <p className="mt-3 text-[15px] leading-7 text-zinc-700 dark:text-zinc-300" aria-live="polite">
         {complete
           ? 'Everything in your Backlot account has been deleted, and the account can’t be used again.'
-          : view?.state === 'scheduled'
-            ? 'Your account is locked and you’ve been signed out. Deletion starts shortly, once any requests that were already running have finished. You can close this page.'
-            : 'Your account is locked and you’ve been signed out. Your data is being deleted now. You can close this page; it continues without you.'}
+          : 'You’re signed out. Backlot is deleting this account. You can close this page. It finishes on its own.'}
       </p>
 
       {error ? (
@@ -170,7 +161,7 @@ export function DeletionStatus() {
             <Step done active={false} title="Request accepted, account locked" detail={`Signed out and locked ${fmt(view.requestedAt)}. No new changes can be made.`} />
             <Step
               done={content}
-              active={!content && view.state === 'in_progress'}
+              active={!content && running}
               title="Workspace and Slate data deleted"
               detail={content ? undefined : 'Channels, posts, ideas, Slate conversations, preferences, search index and suggestions.'}
             />
@@ -198,9 +189,17 @@ export function DeletionStatus() {
               detail={complete ? `Checked that nothing remains · ${fmt(view.completedAt!)}` : 'A final check that nothing is left.'}
             />
           </ol>
-          {!complete ? <p className="mt-8 text-sm text-zinc-500">Bookmark this page to check on it later. Anyone with the link can see this progress (but nothing else).</p> : null}
+          {!complete ? (
+            <p className="mt-6 text-sm text-zinc-500">This page updates on its own. Anyone with the link can see this progress, and nothing else.</p>
+          ) : null}
         </>
       ) : null}
+      <a
+        href="/"
+        className="mt-8 inline-flex h-10 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-white shadow-sm shadow-accent/20 hover:bg-electric-700 dark:hover:bg-electric-400"
+      >
+        Close
+      </a>
 
       <p className="mt-10 text-sm text-zinc-500">
         Questions? See the{' '}
