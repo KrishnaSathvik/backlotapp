@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { getPlatformShortLabel, PLATFORM_OPTIONS, type ChannelItem, type PlatformKey } from '@/src/lib/content-logic';
-import { FormSelect } from './CustomSelect';
+import { ChannelSelect, channelMenuPlatform } from './ChannelSelect';
 import { PlatformIcon } from './PlatformIcon';
 import { buttonStyles, chipClass, cx, inputStyles, labelStyles, Sheet, SheetCloseButton, sizes } from './ui';
 
@@ -130,18 +130,24 @@ export function NewPostDialog({
                     Channel <span className="font-normal text-zinc-400">· optional</span>
                   </legend>
                   <div className="flex flex-wrap gap-2">
-                    {[{ id: -1, name: 'No channel', platform: undefined }, ...channels].map((c) => {
-                      const shared = c.id !== -1 && channels.some((other) => other.id !== c.id && other.name.toLowerCase() === c.name.toLowerCase());
-                      const label = shared && c.platform ? `${c.name} · ${getPlatformShortLabel(c.platform)}` : c.name;
+                    {[{ id: -1, name: 'No channel' } as const, ...channels].map((c) => {
+                      const real = c.id === -1 ? null : channels.find((channel) => channel.id === c.id) ?? null;
+                      const platform = real ? channelMenuPlatform(real, [], channels) : null;
+                      const shared = real != null && channels.some((other) => other.id !== real.id && other.name.toLowerCase() === real.name.toLowerCase());
+                      const mark = platform ? getPlatformShortLabel(platform) : '';
+                      const label = shared && mark ? `${c.name} · ${mark}` : c.name;
+                      const selected = c.id === -1 ? channelId === null : channelId === c.id;
                       return (
                       <button
                         key={c.id}
                         type="button"
-                        aria-pressed={c.id === -1 ? channelId === null : channelId === c.id}
+                        aria-pressed={selected}
+                        aria-label={real && mark ? `${c.name}, ${mark}` : c.name}
                         disabled={saving}
                         onClick={() => setChannelId(c.id === -1 ? null : c.id)}
-                        className={chip(c.id === -1 ? channelId === null : channelId === c.id)}
+                        className={chip(selected)}
                       >
+                        {platform ? <PlatformIcon platform={platform} size={16} colored /> : null}
                         <span className="truncate">{label}</span>
                       </button>
                       );
@@ -153,18 +159,15 @@ export function NewPostDialog({
                   <label htmlFor="new-post-channel" className={labelStyles}>
                     Channel <span className="font-normal text-zinc-400">· optional</span>
                   </label>
-                  <FormSelect id="new-post-channel" value={channelId === null ? '' : String(channelId)} onChange={(e) => setChannelId(e.target.value ? Number(e.target.value) : null)} disabled={saving}>
-                    <option value="">No channel yet</option>
-                    {channels.map((c) => {
-                      const shared = channels.some((other) => other.id !== c.id && other.name.toLowerCase() === c.name.toLowerCase());
-                      const mark = c.platform ? getPlatformShortLabel(c.platform) : '';
-                      return (
-                      <option key={c.id} value={c.id}>
-                        {shared && mark ? `${c.name} · ${mark}` : c.name}
-                      </option>
-                      );
-                    })}
-                  </FormSelect>
+                  <ChannelSelect
+                    id="new-post-channel"
+                    channels={channels}
+                    channelId={channelId}
+                    channelName=""
+                    emptyLabel="No channel yet"
+                    disabled={saving}
+                    onChange={(id) => setChannelId(id)}
+                  />
                 </div>
               </>
             )}

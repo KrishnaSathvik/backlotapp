@@ -632,7 +632,16 @@ const VaultShell: React.FC = () => {
 
   const handleUpdateItemFields = async (itemId: number, fields: ItemFieldsPatch): Promise<ContentItem | null> => {
     const patch: ItemFieldsPatch & { channelId?: number | null } = { ...fields };
-    if (fields.channelName !== undefined) {
+    if (fields.channelId !== undefined) {
+      if (fields.channelId == null) {
+        patch.channelId = null;
+        patch.channelName = '';
+      } else {
+        const chosen = channels.find((c) => c.id === fields.channelId);
+        patch.channelId = chosen?.id ?? null;
+        if (chosen) patch.channelName = chosen.name;
+      }
+    } else if (fields.channelName !== undefined) {
       const named = channels.filter((c) => c.name.toLowerCase() === fields.channelName!.trim().toLowerCase());
       const current = items.find((i) => i.id === itemId)?.channelId;
       patch.channelId = !fields.channelName.trim() ? null : named.some((c) => c.id === current) ? current ?? null : named[0]?.id ?? null;
@@ -966,7 +975,7 @@ const VaultShell: React.FC = () => {
 
   const sidebarProps: SidebarProps = {
     ...shellProps,
-    counts: { library: items.length, ideas: openIdeas.length, calendar: null, chat: null },
+    counts: { library: libraryCount, ideas: openIdeas.length, calendar: null, chat: null },
     channels,
     items,
     activeChannel: activeChannel ? String(activeChannel.id) : 'all',
@@ -1210,6 +1219,8 @@ const VaultShell: React.FC = () => {
             setChatFocus({ kind: 'post', id: item.id });
             setActiveTab('chat');
           }}
+          posts={items}
+          showChannel={!activeChannel}
           alsoOn={
             groupLibraryPosts(items)
               .find((group) => group.members.some((member) => member.id === selectedItem.id))

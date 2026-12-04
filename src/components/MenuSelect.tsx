@@ -8,6 +8,9 @@ import { cx } from './ui';
 export interface MenuOption {
   value: string;
   label: string;
+  /** Spoken name when the visible label is shared by other options. */
+  ariaLabel?: string;
+  icon?: React.ReactNode;
 }
 
 /**
@@ -121,7 +124,7 @@ export function MenuSelect({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel ? `${ariaLabel}: ${current?.label ?? placeholder}` : undefined}
+        aria-label={ariaLabel ? `${ariaLabel}: ${current?.ariaLabel ?? current?.label ?? placeholder}` : undefined}
         className={cx(
           'flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-left text-sm shadow-xs transition-colors hover:border-zinc-300 focus:border-electric-500 focus:outline-none focus:ring-4 focus:ring-electric-500/15 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700',
           sizeClass,
@@ -129,7 +132,10 @@ export function MenuSelect({
           className
         )}
       >
-        <span className={cx('min-w-0 truncate', current ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400')}>{current?.label ?? placeholder}</span>
+        <span className={cx('flex min-w-0 items-center gap-2', current ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400')}>
+          {current?.icon}
+          <span className="min-w-0 truncate">{current?.label ?? placeholder}</span>
+        </span>
         <ChevronDown className={cx('h-4 w-4 shrink-0 text-zinc-400 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {open && pos
@@ -153,12 +159,14 @@ export function MenuSelect({
                     type="button"
                     role="option"
                     aria-selected={selected}
+                    aria-label={o.ariaLabel}
                     onClick={() => pick(o.value)}
                     className={cx(
                       'flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13.5px] outline-none transition-colors hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:bg-zinc-800',
                       selected ? 'font-semibold text-zinc-950 dark:text-white' : 'text-zinc-700 dark:text-zinc-300'
                     )}
                   >
+                    {o.icon}
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     {selected ? <Check className="h-4 w-4 shrink-0 text-electric-600 dark:text-electric-400" aria-hidden="true" /> : null}
                   </button>

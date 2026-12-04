@@ -21,6 +21,7 @@ import {
   normalizeStatus,
   parseTagsInput,
   PLATFORM_OPTIONS,
+  postInChannel,
   type ChannelItem,
   type ContentItem,
   type PlatformKey,
@@ -30,6 +31,7 @@ import {
 } from '@/src/lib/content-logic';
 import { firstPreviewLink } from '@/src/lib/link-preview';
 import { fetchAssetAsBlob, resolveAssetUrl } from '@/src/lib/local-vault';
+import { ChannelSelect } from './ChannelSelect';
 import { FormSelect } from './CustomSelect';
 import { PlatformIcon } from './PlatformIcon';
 import { LinkThumbnail } from './LinkThumbnail';
@@ -97,6 +99,7 @@ type PostDraft = {
   tags: string;
   status: StatusKey;
   platform: PlatformKey;
+  channelId: number | null;
   channelName: string;
   targetDate: string;
   postDate: string;
@@ -107,12 +110,21 @@ type PostDraft = {
 /** Date inputs only accept yyyy-mm-dd. A longer stored value still starts with that. */
 const dateInputValue = (value: string) => (/^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : value);
 
-const draftFrom = (src: ContentItem | null): PostDraft => ({
+/** The channel this post is on. A saved id wins; a name-only post stays with the oldest match. */
+const channelIdFrom = (src: ContentItem | null, channels: ChannelItem[]): number | null => {
+  if (!src) return null;
+  if (typeof src.channelId === 'number' && channels.some((c) => c.id === src.channelId)) return src.channelId;
+  if (!src.channelName.trim()) return null;
+  return channels.find((c) => postInChannel(src, c, channels))?.id ?? null;
+};
+
+const draftFrom = (src: ContentItem | null, channels: ChannelItem[]): PostDraft => ({
   title: src?.title ?? '',
   caption: src?.caption ?? '',
   tags: formatTagsForCopy(src?.tags ?? []),
   status: (src?.status ?? 'idea') as StatusKey,
   platform: (src?.platform ?? 'youtube_long') as PlatformKey,
+  channelId: channelIdFrom(src, channels),
   channelName: src?.channelName ?? '',
   targetDate: dateInputValue(src?.targetDate ?? ''),
   postDate: dateInputValue(src?.postDate ?? ''),
@@ -150,6 +162,7 @@ export type ItemFieldsPatch = Partial<
     | 'status'
     | 'platform'
     | 'channelName'
+    | 'channelId'
     | 'targetDate'
     | 'postDate'
     | 'liveLink'
@@ -163,6 +176,13 @@ export type ItemFieldsPatch = Partial<
 interface ItemDetailModalProps {
   item: ContentItem | null;
   channels: ChannelItem[];
+  /** Every post, so a channel's platform mark matches the sidebar. */
+  posts?: ContentItem[];
+  /**
+   * The library edit can move a post between channels. A channel's own page already chose one,
+   * so the picker stays hidden there.
+   */
+  showChannel?: boolean;
   /** For TikTok link thumbnails (YouTube's need nothing). */
   authToken?: string | null;
   onClose: () => void;
@@ -180,6 +200,8 @@ interface ItemDetailModalProps {
 export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   item,
   channels,
+  posts = [],
+  showChannel = true,
   authToken = null,
   onClose,
   sourceIdea = null,
@@ -196,7 +218,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   const [zipProgress, setZipProgress] = useState(false);
 
   // Everything on the right is edited in place; one Save writes all of it.
-  const [draft, setDraft] = useState(() => draftFrom(item));
+  const [draft, setDraft] = useState(() => draftFrom(item, channels));
   const [saving, setSaving] = useState(false);
   const liveLinkRef = useRef<HTMLInputElement>(null);
   const { toast, confirm } = useFeedback();
@@ -335,7 +357,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
     }
   };
 
-  const saved = draftFrom(item);
+  const saved = draftFrom(item, channels);
   const current = canonicalDraft(draft);
   const previous = canonicalDraft(saved);
   const changedKeys = (Object.keys(current) as Array<keyof PostDraft>).filter((k) => current[k] !== previous[k]);
@@ -361,7 +383,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
     try {
       const savedItem = await onUpdateFields(item.id, patch);
       // Adopt the saved row so X closes. The server's copy is the new baseline.
-      if (savedItem) setDraft(draftFrom(savedItem));
+      if (savedItem) setDraft(draftFrom(savedItem, channels));
     } finally {
       setSaving(false);
     }
@@ -400,10 +422,6 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
       {copiedField === key ? 'Copied' : 'Copy'}
     </button>
   );
-  const channelOptions = channels.some((c) => c.name === draft.channelName) || !draft.channelName
-    ? channels.map((c) => c.name)
-    : [draft.channelName, ...channels.map((c) => c.name)];
-
   return (
     <Sheet onClose={requestClose} label={`Details for ${item.title}`} size="lg" fullscreenOnMobile>
         <div className="shrink-0 border-b border-zinc-100 px-5 pb-4 pt-3 sm:px-6 sm:pt-5 dark:border-zinc-800">
@@ -653,15 +671,19 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     ))}
                   </FormSelect>
                 </div>
+                {showChannel ? (
                 <div className="min-[400px]:col-span-2">
                   <label htmlFor="detail-channel" className={labelStyles}>Channel</label>
-                  <FormSelect id="detail-channel" value={draft.channelName} onChange={(e) => set('channelName')(e.target.value)}>
-                    <option value="">No channel</option>
-                    {channelOptions.map((name) => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </FormSelect>
+                  <ChannelSelect
+                    id="detail-channel"
+                    channels={channels}
+                    posts={posts}
+                    channelId={draft.channelId}
+                    channelName={draft.channelName}
+                    onChange={(channelId, channelName) => setDraft((d) => ({ ...d, channelId, channelName }))}
+                  />
                 </div>
+                ) : null}
                 <div>
                   <label htmlFor="detail-target-date" className={labelStyles}>Target date</label>
                   <input
@@ -742,7 +764,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             <div className="ml-auto flex shrink-0 gap-2">
               <button
                 type="button"
-                onClick={() => setDraft(draftFrom(item))}
+                onClick={() => setDraft(draftFrom(item, channels))}
                 disabled={saving}
                 className={cx(buttonStyles.secondary, sizes.md)}
               >
